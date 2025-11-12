@@ -1,0 +1,36 @@
+# Dependências
+node_modules/
+package-lock.json
+
+# Arquivos de build
+dist/
+*.zip
+.claude
+
+# Arquivos gerados
+api-config.json
+test-comprovante.pdf
+
+# Logs
+*.log
+npm-debug.log*
+
+# Dados do LocalStack
+volume/
+.localstack/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Arquivos temporários
+tmp/
+temp/
+*.tmp
