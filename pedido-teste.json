@@ -1,0 +1,5 @@
+{
+  "cliente": "João Silva",
+  "itens": ["Pizza Margherita", "Refrigerante", "Sobremesa"],
+  "mesa": 5
+}

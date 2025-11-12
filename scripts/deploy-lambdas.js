@@ -138,7 +138,9 @@ async function criarLambda(functionName, zipPath, roleArn, handler, description)
       Timeout: 30,
       Environment: {
         Variables: {
-          AWS_ENDPOINT: 'http://localhost:4566'
+          // No LocalStack, Lambdas dentro do container precisam usar host.docker.internal
+          AWS_ENDPOINT: 'http://host.docker.internal:4566',
+          QUEUE_URL: 'http://host.docker.internal:4566/000000000000/FilaPedidos'
         }
       }
     });

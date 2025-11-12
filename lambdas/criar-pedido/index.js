@@ -17,7 +17,8 @@ const dynamoClient = new DynamoDBClient(localstackConfig);
 const docClient = DynamoDBDocumentClient.from(dynamoClient);
 const sqsClient = new SQSClient(localstackConfig);
 
-const QUEUE_URL = 'http://localhost:4566/000000000000/FilaPedidos';
+// Usar host.docker.internal quando executando no LocalStack (dentro do Docker)
+const QUEUE_URL = process.env.QUEUE_URL || 'http://host.docker.internal:4566/000000000000/FilaPedidos';
 
 /**
  * Valida os dados do pedido

@@ -126,6 +126,13 @@ npm run setup-api
 | `npm start` | Executa todos os comandos acima em sequência |
 | `npm test` | Executa testes completos do sistema |
 
+## Scripts de Diagnóstico e Manutenção
+
+| Script | Descrição |
+|--------|-----------|
+| `node scripts/diagnostico.js` | Diagnóstico completo do sistema |
+| `node scripts/cleanup-lambdas.js` | Remove todas as Lambdas deployadas |
+
 ## Executando os Testes
 
 Após a configuração completa, execute:
@@ -188,17 +195,23 @@ aws s3 cp s3://comprovantes-pedidos/comprovantes/pedido-{ID}.pdf ./comprovante.p
 .
 ├── lambdas/
 │   ├── criar-pedido/
-│   │   └── index.js          # Lambda para criar pedidos
+│   │   └── index.js              # Lambda para criar pedidos
 │   └── processar-pedido/
-│       └── index.js          # Lambda para processar pedidos
+│       └── index.js              # Lambda para processar pedidos
 ├── scripts/
-│   ├── setup-infra.js        # Configuração da infraestrutura
-│   ├── deploy-lambdas.js     # Deploy das funções Lambda
-│   ├── setup-api-gateway.js  # Configuração do API Gateway
-│   └── test-sistema.js       # Script de testes
-├── docker-compose.yml        # Configuração do LocalStack
+│   ├── check-localstack.js       # Verifica saúde do LocalStack
+│   ├── setup-infra.js            # Configuração da infraestrutura
+│   ├── deploy-lambdas.js         # Deploy das funções Lambda
+│   ├── setup-api-gateway.js      # Configuração do API Gateway
+│   ├── test-sistema.js           # Script de testes completo
+│   ├── diagnostico.js            # Diagnóstico do sistema
+│   └── cleanup-lambdas.js        # Remove Lambdas deployadas
+├── docker-compose.yml            # Configuração do LocalStack
 ├── package.json
-└── README.md
+├── README.md
+├── QUICK_START.md                # Guia rápido de início
+├── apresentacao-arquitetura.md   # Documentação completa da arquitetura
+└── diagrama-arquitetura.md       # Diagrama visual do sistema
 ```
 
 ## Schema do Pedido
@@ -263,6 +276,38 @@ Quando um pedido é processado, uma notificação é publicada no tópico SNS:
 
 ## Troubleshooting
 
+### Diagnóstico Automático
+
+Execute o script de diagnóstico para identificar problemas:
+
+```bash
+node scripts/diagnostico.js
+```
+
+Este script verifica:
+- Se as Lambdas existem e estão acessíveis
+- Se a Lambda responde corretamente quando invocada diretamente
+- Se a API Gateway está funcionando
+- Fornece dicas de troubleshooting específicas
+
+### Erro 502 Bad Gateway
+
+**Sintoma**: API Gateway retorna erro 502 ou "Connection refused"
+
+**Causa**: Problema de comunicação entre Docker containers
+
+**Solução**: As Lambdas foram configuradas para usar `host.docker.internal:4566` em vez de `localhost:4566`. Se o problema persistir:
+
+```bash
+# Limpar Lambdas antigas
+node scripts/cleanup-lambdas.js
+
+# Redeployar com configuração correta
+npm run deploy
+```
+
+**Nota técnica**: Lambdas executam dentro de containers Docker no LocalStack. Elas precisam usar `host.docker.internal` (Windows/Mac) ou o IP do host para acessar serviços LocalStack.
+
 ### LocalStack não está rodando
 
 Verifique se o container está ativo:
@@ -271,24 +316,67 @@ Verifique se o container está ativo:
 docker ps | grep localstack
 ```
 
+Se não estiver rodando:
+
+```bash
+docker-compose up -d
+```
+
 ### Erro ao criar recursos
 
 Certifique-se de que o LocalStack está completamente inicializado (aguarde 10-15 segundos após o `docker-compose up`).
 
-### Pedido não é processado
-
-Verifique os logs do LocalStack:
+Verifique a saúde do LocalStack:
 
 ```bash
-docker logs localstack
+curl http://localhost:4566/_localstack/health
 ```
 
-### Lambda não encontrada
+### Pedido não é processado (fica em PENDENTE)
+
+**Possíveis causas**:
+1. Lambda ProcessarPedido não está deployada
+2. Event Source Mapping entre SQS e Lambda não está configurado
+3. Lambda está com erro de endpoint
+
+**Solução**:
+
+```bash
+# Ver logs detalhados
+docker logs localstack-pedidos
+
+# Redeployar Lambdas
+npm run deploy
+
+# Testar com diagnóstico
+node scripts/diagnostico.js
+```
+
+### Lambda não encontrada ou erro ao invocar
 
 Execute novamente o deploy:
 
 ```bash
 npm run deploy
+```
+
+### API retorna erro 500
+
+Execute o diagnóstico para ver o erro completo:
+
+```bash
+node scripts/diagnostico.js
+```
+
+Verifique se o endpoint das Lambdas está configurado corretamente em `scripts/deploy-lambdas.js`:
+
+```javascript
+Environment: {
+  Variables: {
+    AWS_ENDPOINT: 'http://host.docker.internal:4566',
+    QUEUE_URL: 'http://host.docker.internal:4566/000000000000/FilaPedidos'
+  }
+}
 ```
 
 ## Limpeza
